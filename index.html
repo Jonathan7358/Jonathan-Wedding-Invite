@@ -1,6 +1,4 @@
-import zipfile, os
-
-html_code = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +8,7 @@ html_code = """<!DOCTYPE html>
   <!-- WhatsApp / Open Graph Rich Link Preview Tags -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="💖 Jonathan Weds Bride — Wedding Invitation ✨" />
-  <meta property="og:description" content="Together with our families, we joyfully invite you to celebrate our Wedding & Reception on Saturday, 20th Feb 2027 in Chennai. Tap to open your animated invite! 🌸" />
+  <meta property="og:description" content="With God's blessings, Jonathan joyfully invites you to celebrate the Wedding & Reception on Saturday, 20th February 2027 in Chennai. Tap to open the invitation. 🌸" />
   <!-- IMPORTANT: Replace YOUR_LIVE_DOMAIN below with your actual free hosted URL (e.g., https://jonathan-wedding.pages.dev/preview.jpg) -->
   <meta property="og:image" content="https://github.com/Jonathan7358/Jonathan-Wedding-Invite/blob/main/preview.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -490,6 +488,93 @@ html_code = """<!DOCTYPE html>
       backdrop-filter: blur(8px);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     }
+
+    /* Scripture blessing */
+    .scripture-card {
+      position: relative;
+      margin: 0 auto 24px;
+      padding: 18px 18px 16px;
+      max-width: 390px;
+      text-align: center;
+      border: 1px solid rgba(212, 175, 55, 0.72);
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(249, 226, 156, 0.24), transparent 68%),
+        linear-gradient(145deg, rgba(255,255,255,0.96), rgba(255,246,239,0.96));
+      box-shadow: 0 8px 22px rgba(94, 12, 36, 0.08);
+    }
+
+    .scripture-ornament {
+      color: var(--gold-dark);
+      font-size: 1.15rem;
+      letter-spacing: 7px;
+      margin-bottom: 7px;
+    }
+
+    .scripture-label {
+      font-family: 'Cinzel Decorative', serif;
+      color: var(--gold-dark);
+      font-size: 0.68rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .scripture-text {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--burgundy-deep);
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.45;
+      font-style: italic;
+    }
+
+    .scripture-reference {
+      display: block;
+      margin-top: 8px;
+      color: var(--burgundy-rich);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+    }
+
+    .section-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 2px auto 18px;
+      color: var(--gold-dark);
+      font-size: 0.85rem;
+    }
+
+    .section-divider::before,
+    .section-divider::after {
+      content: "";
+      width: 54px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-rich), transparent);
+    }
+
+    @media (max-width: 360px) {
+      .card-sheet { padding: 30px 17px 34px; }
+      .couple-name { font-size: 1.9rem; }
+      .date-banner .full-date { font-size: 1.15rem; }
+      .scripture-text { font-size: 1.15rem; }
+      .countdown-grid { gap: 5px; }
+      .count-num { font-size: 1.15rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -568,6 +653,15 @@ html_code = """<!DOCTYPE html>
       <p class="invite-verse">
         Together with our parents, we warmly invite you and your family to grace our wedding celebration with your love, prayers, and presence.
       </p>
+
+
+      <div class="scripture-card" aria-label="Wedding Bible verse">
+        <div class="scripture-ornament" aria-hidden="true">✦ ❦ ✦</div>
+        <div class="scripture-label">A Blessing for Our Marriage</div>
+        <p class="scripture-text">“What therefore God hath joined together, let not man put asunder.”</p>
+        <span class="scripture-reference">MARK 10:9 · KJV</span>
+      </div>
+      <div class="section-divider" aria-hidden="true">❦</div>
 
       <!-- Date Banner -->
       <div class="date-banner">
@@ -743,6 +837,8 @@ html_code = """<!DOCTYPE html>
     const ctx = canvas.getContext('2d');
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const particleLimit = reducedMotion ? 0 : (window.innerWidth < 600 ? 24 : 40);
 
     window.addEventListener('resize', () => {
       width = canvas.width = window.innerWidth;
@@ -769,7 +865,7 @@ html_code = """<!DOCTYPE html>
       };
     }
 
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < particleLimit; i++) {
       const p = createParticle(false);
       p.y = Math.random() * height;
       particles.push(p);
@@ -810,6 +906,7 @@ html_code = """<!DOCTYPE html>
     }
 
     function animate() {
+      if (reducedMotion) return;
       ctx.clearRect(0, 0, width, height);
 
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -842,17 +939,7 @@ html_code = """<!DOCTYPE html>
       }
       requestAnimationFrame(animate);
     }
-    animate();
+    if (!reducedMotion) animate();
   </script>
 </body>
 </html>
-"""
-
-os.makedirs("wedding_invite_pack", exist_ok=True)
-with open("wedding_invite_pack/index.html", "w", encoding="utf-8") as f:
-    f.write(html_code)
-
-with zipfile.ZipFile("Jonathan_Wedding_Invite.zip", "w", zipfile.ZIP_DEFLATED) as zf:
-    zf.write("wedding_invite_pack/index.html", arcname="index.html")
-
-print("ZIP created successfully.")
