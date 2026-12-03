@@ -1,0 +1,858 @@
+import zipfile, os
+
+html_code = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jonathan Weds Bride | Wedding Invitation — 20th Feb 2027</title>
+
+  <!-- WhatsApp / Open Graph Rich Link Preview Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="💖 Jonathan Weds Bride — Wedding Invitation ✨" />
+  <meta property="og:description" content="Together with our families, we joyfully invite you to celebrate our Wedding & Reception on Saturday, 20th Feb 2027 in Chennai. Tap to open your animated invite! 🌸" />
+  <!-- IMPORTANT: Replace YOUR_LIVE_DOMAIN below with your actual free hosted URL (e.g., https://jonathan-wedding.pages.dev/preview.jpg) -->
+  <meta property="og:image" content="https://YOUR_LIVE_DOMAIN/preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://YOUR_LIVE_DOMAIN/" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Rich Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --burgundy-deep: #3d0919;
+      --burgundy-rich: #6b122c;
+      --rose-petal: #e87a90;
+      --blush-cream: #fff7f4;
+      --champagne: #f8e8dc;
+      --gold-light: #f9e29c;
+      --gold-rich: #d4af37;
+      --gold-dark: #9c7822;
+      --text-dark: #38121e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, #5a0e24 0%, #2b0511 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Floating Particles Canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Envelope Cover Overlay */
+    #envelope-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #6e122d 0%, #2d0410 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #envelope-overlay.opened {
+      opacity: 0;
+      transform: scale(1.08);
+      pointer-events: none;
+    }
+
+    .envelope-card {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      padding: 44px 28px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, rgba(255, 247, 244, 0.12), rgba(255, 247, 244, 0.04));
+      border: 1.5px solid rgba(249, 226, 156, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 30px rgba(212, 175, 55, 0.15);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+
+    .floral-corner {
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .floral-tl { top: -12px; left: -12px; }
+    .floral-br { bottom: -12px; right: -12px; transform: rotate(180deg); }
+
+    .cover-tag {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin-bottom: 14px;
+    }
+
+    .cover-names {
+      font-family: 'Great Vibes', cursive;
+      font-size: 3.1rem;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff3c4 0%, #f3c65f 50%, #ffe699 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+    }
+
+    .cover-date {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fce8ec;
+      letter-spacing: 1px;
+      margin-bottom: 30px;
+    }
+
+    .wax-seal-btn {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 2px solid #ffe9a6;
+      background: radial-gradient(circle at 30% 30%, #f7d774 0%, #c89628 70%, #8e6312 100%);
+      color: #3d0919;
+      font-family: 'Cinzel Decorative', serif;
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(212, 175, 55, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.65);
+      animation: pulseSeal 2.2s infinite ease-in-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .wax-seal-btn span.heart {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    @keyframes pulseSeal {
+      0%, 100% { transform: scale(1); box-shadow: 0 10px 28px rgba(212, 175, 55, 0.45); }
+      50% { transform: scale(1.07); box-shadow: 0 14px 36px rgba(249, 226, 156, 0.75); }
+    }
+
+    .tap-hint {
+      font-size: 0.82rem;
+      color: rgba(255, 240, 243, 0.82);
+      letter-spacing: 0.4px;
+    }
+
+    /* Main Invite Container (Mobile-first Portrait Framing) */
+    .invite-wrapper {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px 14px 64px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .card-sheet {
+      position: relative;
+      background: linear-gradient(180deg, #fffaf7 0%, #fff0ea 50%, #ffe6df 100%);
+      border-radius: 30px;
+      border: 2px solid var(--gold-rich);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      padding: 36px 22px 42px;
+    }
+
+    .card-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 22px;
+      pointer-events: none;
+    }
+
+    /* Decorative Top & Bottom Floral Banners */
+    .top-garland {
+      width: 100%;
+      max-width: 340px;
+      margin: -10px auto 12px;
+      display: block;
+      animation: gentleSway 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes gentleSway {
+      from { transform: rotate(-1deg) scale(1); }
+      to { transform: rotate(1deg) scale(1.02); }
+    }
+
+    .script-blessing {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.08rem;
+      color: var(--burgundy-rich);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .main-heading {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-align: center;
+      color: var(--gold-dark);
+      margin-bottom: 18px;
+    }
+
+    .couple-block {
+      text-align: center;
+      margin: 12px 0 22px;
+      position: relative;
+    }
+
+    .couple-name {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 2.15rem;
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #5e0c24 0%, #a31d43 50%, #5e0c24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    .weds-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.1rem;
+      color: var(--gold-dark);
+    }
+
+    .weds-badge::before,
+    .weds-badge::after {
+      content: "";
+      width: 42px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--gold-rich), transparent);
+    }
+
+    .invite-verse {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      line-height: 1.55;
+      text-align: center;
+      color: #4f1c2b;
+      padding: 0 8px;
+      margin-bottom: 24px;
+    }
+
+    /* Date Ribbon */
+    .date-banner {
+      background: linear-gradient(135deg, var(--burgundy-deep), var(--burgundy-rich));
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px 14px;
+      text-align: center;
+      border: 1.5px solid var(--gold-rich);
+      box-shadow: 0 10px 24px rgba(107, 18, 44, 0.25);
+      margin-bottom: 24px;
+    }
+
+    .date-banner .day {
+      font-size: 0.78rem;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .date-banner .full-date {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Countdown Grid */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .count-box {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      border-radius: 14px;
+      padding: 10px 4px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(107, 18, 44, 0.06);
+    }
+
+    .count-num {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--burgundy-rich);
+      display: block;
+    }
+
+    .count-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #7d4a58;
+      font-weight: 600;
+    }
+
+    /* Event Cards */
+    .events-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .event-card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid rgba(212, 175, 55, 0.65);
+      border-radius: 20px;
+      padding: 20px 18px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 8px 20px rgba(94, 12, 36, 0.07);
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .event-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .event-icon {
+      font-size: 1.65rem;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .event-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--burgundy-rich);
+      margin-bottom: 6px;
+    }
+
+    .event-venue-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #2c0b15;
+      margin-bottom: 2px;
+    }
+
+    .event-venue-area {
+      font-size: 0.9rem;
+      color: #6b3b49;
+      margin-bottom: 14px;
+    }
+
+    .map-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d4af37, #b38728);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      box-shadow: 0 4px 14px rgba(179, 135, 40, 0.35);
+      transition: transform 0.2s ease;
+    }
+
+    .map-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Action Buttons Row */
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .primary-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-calendar {
+      background: linear-gradient(135deg, var(--burgundy-rich), #8e193b);
+      color: #fff7e6;
+      border: 1px solid var(--gold-rich);
+      box-shadow: 0 8px 20px rgba(107, 18, 44, 0.28);
+    }
+
+    .btn-whatsapp {
+      background: linear-gradient(135deg, #1f8f4e, #156e3a);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(21, 110, 58, 0.25);
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 26px;
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.75rem;
+      color: var(--burgundy-rich);
+    }
+
+    /* Floating Sparkle & Music Control */
+    .floating-controls {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 60;
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-ctrl {
+      background: rgba(61, 9, 25, 0.9);
+      color: var(--gold-light);
+      border: 1px solid var(--gold-rich);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Hearts, Petals & Sparkles Canvas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Tap-to-Open Royal Wax Seal Cover -->
+  <div id="envelope-overlay">
+    <div class="envelope-card">
+      <!-- SVG Floral Corner -->
+      <svg class="floral-corner floral-tl" viewBox="0 0 120 120" fill="none">
+        <circle cx="28" cy="28" r="18" fill="#e87a90" opacity="0.85"/>
+        <circle cx="28" cy="28" r="9" fill="#f9e29c"/>
+        <circle cx="56" cy="20" r="12" fill="#f4a5b5" opacity="0.8"/>
+        <circle cx="20" cy="56" r="12" fill="#f4a5b5" opacity="0.8"/>
+        <path d="M12 72C26 60 36 44 42 28" stroke="#8ab87a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M72 12C60 26 44 36 28 42" stroke="#8ab87a" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <svg class="floral-corner floral-br" viewBox="0 0 120 120" fill="none">
+        <circle cx="28" cy="28" r="18" fill="#e87a90" opacity="0.85"/>
+        <circle cx="28" cy="28" r="9" fill="#f9e29c"/>
+        <circle cx="56" cy="20" r="12" fill="#f4a5b5" opacity="0.8"/>
+        <circle cx="20" cy="56" r="12" fill="#f4a5b5" opacity="0.8"/>
+        <path d="M12 72C26 60 36 44 42 28" stroke="#8ab87a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M72 12C60 26 44 36 28 42" stroke="#8ab87a" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+
+      <div class="cover-tag">Wedding Invitation</div>
+      <div class="cover-names">Jonathan &amp; Bride</div>
+      <div class="cover-date">20th February 2027 • Chennai</div>
+
+      <button class="wax-seal-btn" id="open-invite-btn" aria-label="Open Wedding Invitation">
+        <span class="heart">💖</span>
+        <span>OPEN</span>
+      </button>
+      <div class="tap-hint">Tap the golden seal to open your invite ✨</div>
+    </div>
+  </div>
+
+  <!-- Main Animated Invitation Card -->
+  <main class="invite-wrapper">
+    <section class="card-sheet">
+
+      <!-- Top Watercolor-Style Floral Garland SVG -->
+      <svg class="top-garland" viewBox="0 0 360 85" fill="none">
+        <path d="M30 58C95 22 265 22 330 58" stroke="#d4af37" stroke-width="1.8" stroke-dasharray="4 4"/>
+        <path d="M75 46C125 26 235 26 285 46" stroke="#7da86b" stroke-width="3" stroke-linecap="round"/>
+        <!-- Center Blooms -->
+        <circle cx="180" cy="30" r="20" fill="#d94e6b"/>
+        <circle cx="180" cy="30" r="12" fill="#f497aa"/>
+        <circle cx="180" cy="30" r="5" fill="#f9e29c"/>
+        <!-- Side Roses -->
+        <circle cx="142" cy="34" r="15" fill="#eb7c92"/>
+        <circle cx="142" cy="34" r="6" fill="#fde29c"/>
+        <circle cx="218" cy="34" r="15" fill="#eb7c92"/>
+        <circle cx="218" cy="34" r="6" fill="#fde29c"/>
+        <!-- Outer Blossoms -->
+        <circle cx="106" cy="43" r="11" fill="#f6b3c0"/>
+        <circle cx="254" cy="43" r="11" fill="#f6b3c0"/>
+        <!-- Sparkle Stars -->
+        <path d="M180 4L182 9L187 11L182 13L180 18L178 13L173 11L178 9Z" fill="#d4af37"/>
+        <path d="M122 14L123.5 17.5L127 19L123.5 20.5L122 24L120.5 20.5L117 19L120.5 17.5Z" fill="#d4af37"/>
+        <path d="M238 14L239.5 17.5L243 19L239.5 20.5L238 24L236.5 20.5L233 19L236.5 17.5Z" fill="#d4af37"/>
+      </svg>
+
+      <p class="script-blessing">With joyful hearts &amp; divine blessings</p>
+      <h1 class="main-heading">Wedding Invitation</h1>
+
+      <div class="couple-block">
+        <div class="couple-name">JONATHAN</div>
+        <div class="weds-badge">Weds</div>
+        <div class="couple-name">BRIDE</div>
+      </div>
+
+      <p class="invite-verse">
+        Together with our parents, we warmly invite you and your family to grace our wedding celebration with your love, prayers, and presence.
+      </p>
+
+      <!-- Date Banner -->
+      <div class="date-banner">
+        <div class="day">Saturday</div>
+        <div class="full-date">20th FEBRUARY 2027</div>
+      </div>
+
+      <!-- Live Countdown -->
+      <div class="countdown-grid" aria-label="Countdown to Wedding">
+        <div class="count-box">
+          <span class="count-num" id="cd-days">--</span>
+          <span class="count-label">Days</span>
+        </div>
+        <div class="count-box">
+          <span class="count-num" id="cd-hours">--</span>
+          <span class="count-label">Hours</span>
+        </div>
+        <div class="count-box">
+          <span class="count-num" id="cd-mins">--</span>
+          <span class="count-label">Mins</span>
+        </div>
+        <div class="count-box">
+          <span class="count-num" id="cd-secs">--</span>
+          <span class="count-label">Secs</span>
+        </div>
+      </div>
+
+      <!-- Venues Section -->
+      <div class="events-section">
+        <!-- Marriage Card -->
+        <article class="event-card">
+          <span class="event-icon">⛪💍</span>
+          <h2 class="event-title">Holy Matrimony (Marriage)</h2>
+          <div class="event-venue-name">Blessing Worship Centre</div>
+          <div class="event-venue-area">Aminjikarai, Chennai</div>
+          <a
+            class="map-btn"
+            href="https://www.google.com/maps/search/?api=1&query=Blessing+Worship+Centre+Aminjikarai+Chennai"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            📍 Open Marriage Location
+          </a>
+        </article>
+
+        <!-- Reception Card -->
+        <article class="event-card">
+          <span class="event-icon">🌸🥂</span>
+          <h2 class="event-title">Wedding Reception</h2>
+          <div class="event-venue-name">SPP Gardens</div>
+          <div class="event-venue-area">Maduravoyal, Chennai</div>
+          <a
+            class="map-btn"
+            href="https://www.google.com/maps/search/?api=1&query=SPP+Gardens+Maduravoyal+Chennai"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            📍 Open Reception Location
+          </a>
+        </article>
+      </div>
+
+      <!-- Calendar & WhatsApp Share / RSVP Buttons -->
+      <div class="action-stack">
+        <button class="primary-btn btn-calendar" id="save-cal-btn" type="button">
+          📅 Save Date to Phone Calendar
+        </button>
+        <a
+          class="primary-btn btn-whatsapp"
+          id="wa-share-btn"
+          href="https://wa.me/?text=You%20are%20cordially%20invited%20to%20the%20Wedding%20of%20Jonathan%20%26%20Bride%20on%2020th%20Feb%202027%20in%20Chennai!%20%F0%9F%92%96%E2%9C%A8"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          💬 Share Invite on WhatsApp
+        </a>
+      </div>
+
+      <div class="footer-note">We look forward to celebrating with you! 💖</div>
+    </section>
+  </main>
+
+  <!-- Floating Sparkle Burst Button -->
+  <div class="floating-controls">
+    <button class="pill-ctrl" id="burst-btn" type="button">✨ Shower Petals &amp; Hearts</button>
+  </div>
+
+  <script>
+    // 1. Envelope Seal Reveal
+    const overlay = document.getElementById('envelope-overlay');
+    const openBtn = document.getElementById('open-invite-btn');
+
+    openBtn.addEventListener('click', () => {
+      overlay.classList.add('opened');
+      spawnBurst(45);
+      setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 950);
+    });
+
+    // 2. Scroll Reveal for Event Cards
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.event-card').forEach((card) => observer.observe(card));
+
+    // 3. Live Countdown to 20th Feb 2027 (IST)
+    const weddingDate = new Date('2027-02-20T09:00:00+05:30').getTime();
+
+    function updateCountdown() {
+      const now = Date.now();
+      const diff = Math.max(0, weddingDate - now);
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / 1000 / 60) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // 4. Download .ICS Calendar File (Works on both Android & iOS)
+    document.getElementById('save-cal-btn').addEventListener('click', () => {
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Jonathan Weds Bride//Wedding Invite//EN',
+        'BEGIN:VEVENT',
+        'DTSTART:20270220T033000Z',
+        'DTEND:20270220T163000Z',
+        'SUMMARY:Jonathan Weds Bride - Wedding & Reception',
+        'LOCATION:Blessing Worship Centre (Aminjikarai) & SPP Gardens (Maduravoyal), Chennai',
+        'DESCRIPTION:Marriage at Blessing Worship Centre, Aminjikarai, Chennai. Reception at SPP Gardens, Maduravoyal, Chennai.',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\\r\\n');
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Jonathan-Wedding-20Feb2027.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // 5. Update WhatsApp Share Button with Live URL automatically
+    const shareBtn = document.getElementById('wa-share-btn');
+    const liveUrl = window.location.href;
+    const shareText = encodeURIComponent(
+      `💖✨ *Jonathan Weds Bride — Wedding Invitation* ✨💖\\n\\n` +
+      `📅 *Date:* Saturday, 20th Feb 2027\\n` +
+      `⛪ *Marriage:* Blessing Worship Centre, Aminjikarai, Chennai\\n` +
+      `🌸 *Reception:* SPP Gardens, Maduravoyal, Chennai\\n\\n` +
+      `Tap to open your animated invite: ${liveUrl}`
+    );
+    shareBtn.href = `https://wa.me/?text=${shareText}`;
+
+    // 6. Smooth Floating Hearts, Flower Petals & Gold Sparkles Particle Engine
+    const canvas = document.getElementById('fx-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const particles = [];
+    const shapes = ['heart', 'petal', 'sparkle'];
+    const colors = ['#ff6b8b', '#f9c74f', '#f497b6', '#ffd166', '#e63963', '#ffe5ec'];
+
+    function createParticle(burst = false) {
+      const type = shapes[Math.floor(Math.random() * shapes.length)];
+      return {
+        x: burst ? width * 0.5 + (Math.random() - 0.5) * 140 : Math.random() * width,
+        y: burst ? height * 0.45 + (Math.random() - 0.5) * 100 : -20,
+        size: type === 'sparkle' ? Math.random() * 4 + 2 : Math.random() * 7 + 6,
+        vx: burst ? (Math.random() - 0.5) * 6 : (Math.random() - 0.5) * 1.1,
+        vy: burst ? (Math.random() - 0.7) * 6 : Math.random() * 1.4 + 0.6,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.05,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: Math.random() * 0.55 + 0.35,
+        type
+      };
+    }
+
+    for (let i = 0; i < 28; i++) {
+      const p = createParticle(false);
+      p.y = Math.random() * height;
+      particles.push(p);
+    }
+
+    function spawnBurst(count) {
+      for (let i = 0; i < count; i++) {
+        particles.push(createParticle(true));
+      }
+    }
+
+    document.getElementById('burst-btn').addEventListener('click', () => spawnBurst(30));
+
+    function drawHeart(ctx, size) {
+      ctx.beginPath();
+      const s = size * 0.6;
+      ctx.moveTo(0, s * 0.4);
+      ctx.bezierCurveTo(-s, -s * 0.4, -s * 1.6, s * 0.6, 0, s * 1.5);
+      ctx.bezierCurveTo(s * 1.6, s * 0.6, s, -s * 0.4, 0, s * 0.4);
+      ctx.fill();
+    }
+
+    function drawPetal(ctx, size) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.45, size * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSparkle(ctx, size) {
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        ctx.lineTo(Math.cos(angle) * size * 1.5, Math.sin(angle) * size * 1.5);
+        ctx.lineTo(Math.cos(angle + Math.PI / 4) * size * 0.4, Math.sin(angle + Math.PI / 4) * size * 0.4);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx + Math.sin(p.y * 0.015) * 0.35;
+        p.y += p.vy;
+        p.vy += 0.012; // subtle gravity
+        if (p.vy > 2.2) p.vy = 2.2;
+        p.rot += p.vRot;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+
+        if (p.type === 'heart') drawHeart(ctx, p.size);
+        else if (p.type === 'petal') drawPetal(ctx, p.size);
+        else drawSparkle(ctx, p.size);
+
+        ctx.restore();
+
+        if (p.y > height + 30) {
+          if (particles.length > 32) {
+            particles.splice(i, 1);
+          } else {
+            particles[i] = createParticle(false);
+          }
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
+"""
+
+os.makedirs("wedding_invite_pack", exist_ok=True)
+with open("wedding_invite_pack/index.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+with zipfile.ZipFile("Jonathan_Wedding_Invite.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+    zf.write("wedding_invite_pack/index.html", arcname="index.html")
+
+print("ZIP created successfully.")
